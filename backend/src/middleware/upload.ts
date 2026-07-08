@@ -17,7 +17,7 @@ const ALLOWED_MIME = /^(image|video)\//;
 
 export const upload = multer({
   storage,
-  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB
+  limits: { fileSize: 50 * 1024 * 1024 }, 
   fileFilter: (_req, file, cb) => {
     if (!ALLOWED_MIME.test(file.mimetype)) {
       cb(new Error("Only image and video uploads are allowed"));

@@ -20,15 +20,12 @@ const server = http.createServer(app);
 app.use(cors({ origin: CLIENT_ORIGIN }));
 app.use(express.json());
 
-// Serve uploaded images/video files statically so <img>/<video> tags on the
-// frontend can point straight at /uploads/<filename>.
 app.use("/uploads", express.static(path.join(__dirname, "..", "uploads")));
 
 app.get("/health", (_req, res) => res.json({ status: "ok" }));
 
 app.use("/activities", activitiesRouter);
 
-// Generic error handler (also catches Multer file-type/size errors).
 app.use(
   (err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     console.error("Unhandled error:", err.message);

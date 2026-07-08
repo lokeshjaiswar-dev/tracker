@@ -1,8 +1,4 @@
 import { Request, Response, NextFunction } from "express";
-
-// Every request that touches activity data must carry team/user context.
-// In a real deployment this would come from a verified session/JWT; here we
-// read it from headers set by the simulated login screen on the frontend.
 export interface TenantContext {
   tenantId: string;
   actorId: string;
@@ -11,7 +7,6 @@ export interface TenantContext {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       ctx?: TenantContext;

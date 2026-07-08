@@ -4,8 +4,6 @@ import { logActivity, uploadFile } from "../api/client";
 
 interface Props {
   profile: Profile;
-  // Lets the parent own the single source of truth for the feed list, while
-  // this component only needs to append/patch/roll back entries in it.
   onOptimisticAdd: (activity: Activity) => void;
   onConfirm: (tempId: string, confirmed: Activity) => void;
   onRollback: (tempId: string, errorMessage: string) => void;
@@ -30,9 +28,6 @@ export default function ActionCenter({
   const [banner, setBanner] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Selecting a file only *stages* it — it does not upload or submit
-  // anything by itself. It's attached to whatever gets posted next, and can
-  // be removed again before posting.
   function handleFilePicked(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -54,9 +49,6 @@ export default function ActionCenter({
     setSubmitting(true);
     setBanner(null);
 
-    // --- Optimistic UI update -------------------------------------------
-    // Build a temporary activity with a client-generated id and append it
-    // to the feed immediately, before the network round-trip completes.
     const tempId = `temp-${Date.now()}`;
     const optimisticActivity: Activity = {
       _id: tempId,
@@ -88,11 +80,9 @@ export default function ActionCenter({
       const confirmed = fileToSend
         ? await uploadFile(profile, fileToSend, { text: trimmed || undefined, clientTempId: tempId })
         : await logActivity(profile, type, tempId, { text: trimmed });
-      // Swap the temp entry for the server-confirmed one (real _id, timestamp).
       onConfirm(tempId, confirmed);
     } catch (err) {
       console.error(err);
-      // --- Rollback: remove the speculative entry and surface the error.
       onRollback(tempId, "Failed to save post. It has been removed from the feed.");
       setBanner("Could not save your post — the change was rolled back.");
     } finally {

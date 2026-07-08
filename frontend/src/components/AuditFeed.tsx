@@ -49,8 +49,6 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
       try {
         const page = await fetchFeedPage(profile, nextCursor);
         setActivities((prev) => {
-          // De-dupe in case a real-time event arrived for something already
-          // present on this page (can happen right at the scroll boundary).
           const existingIds = new Set(prev.map((a) => a._id));
           const merged = page.activities.filter((a) => !existingIds.has(a._id));
           return nextCursor ? [...prev, ...merged] : page.activities;
@@ -68,7 +66,6 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
     [profile, setActivities]
   );
 
-  // Initial load + real-time subscription, re-run whenever the workspace changes.
   useEffect(() => {
     setActivities([]);
     setCursor(null);
@@ -80,16 +77,10 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
     const socket = getSocket();
 
     const handleNew = (activity: Activity) => {
-      if (activity.tenantId !== profile.tenantId) return; // extra safety net
+      if (activity.tenantId !== profile.tenantId) return;
       setActivities((prev) => {
-        // Already added (e.g. the HTTP response for our own post/upload got
-        // confirmed before this socket event arrived) — do nothing.
         if (prev.some((a) => a._id === activity._id)) return prev;
 
-        // This activity started life as our own optimistic entry — its
-        // entityId is the temp id we generated client-side. Replace that
-        // placeholder in place rather than adding a second row, so the item
-        // keeps its original position at the top instead of jumping.
         const pendingIndex = prev.findIndex((a) => a._id === activity.entityId);
         if (pendingIndex !== -1) {
           const next = [...prev];
@@ -97,7 +88,6 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
           return next;
         }
 
-        // Genuinely new activity from someone else in the workspace.
         return [activity, ...prev];
       });
     };
@@ -112,7 +102,6 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
       socket.off("activity:new", handleNew);
       socket.off("activity:deleted", handleDeleted);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile.tenantId]);
 
   const handleScroll = useCallback(
@@ -135,12 +124,12 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
       return;
     }
     const snapshot = activities;
-    setActivities((prev) => prev.filter((a) => a._id !== id)); // optimistic
+    setActivities((prev) => prev.filter((a) => a._id !== id));
     try {
       await deleteActivity(profile, id);
     } catch (err) {
       console.error(err);
-      setActivities(snapshot); // rollback
+      setActivities(snapshot);
       setErrorBanner("Delete failed — the record has been restored.");
     }
   }
@@ -213,8 +202,6 @@ export default function AuditFeed({ profile, activities, setActivities }: Props)
   );
 }
 
-// Memoized so unrelated feed updates (e.g. a new item prepended) don't force
-// a re-render of every already-rendered row.
 const FeedItem = memo(function FeedItem({
   activity,
   canDelete,
@@ -275,8 +262,6 @@ const FeedItem = memo(function FeedItem({
 });
 
 function resolveUrl(url: string): string {
-  // Blob URLs (optimistic local previews) are already absolute; server
-  // paths like /uploads/xyz.png need the API origin prefixed.
   if (url.startsWith("blob:") || url.startsWith("http")) return url;
   return `http://localhost:4000${url}`;
 }

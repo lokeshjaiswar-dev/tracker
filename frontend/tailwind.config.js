@@ -17,9 +17,9 @@ export default {
           400: "#9AA7B4",
         },
         signal: {
-          alpha: "#4F8EF7", // Alpha Workspace accent (cool blue)
-          beta: "#F2A93B", // Beta Workspace accent (amber)
-          admin: "#3FB68B", // Admin role accent (teal-green)
+          alpha: "#4F8EF7", 
+          beta: "#F2A93B", 
+          admin: "#3FB68B", 
           danger: "#E15A5A",
         },
       },

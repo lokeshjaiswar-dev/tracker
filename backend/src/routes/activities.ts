@@ -6,17 +6,8 @@ import { broadcastActivity, broadcastDelete } from "../socket";
 
 const router = Router();
 
-// Every route below is tenant-scoped: requireTenantContext guarantees
-// req.ctx is populated, and every query/write below filters or stamps
-// documents with req.ctx.tenantId. This is what prevents one workspace's
-// data from ever leaking into another's response.
 router.use(requireTenantContext);
 
-/**
- * POST /activities
- * Creates a generic activity (LOGIN, LOGOUT, POST_CREATED, TASK_COMPLETED, ...).
- * Optimized for high write throughput: single insert, no joins, no read-before-write.
- */
 router.post("/", async (req: Request, res: Response) => {
   try {
     const { type, entityId, metadata } = req.body;
@@ -45,11 +36,6 @@ router.post("/", async (req: Request, res: Response) => {
   }
 });
 
-/**
- * POST /activities/upload
- * Accepts a single file via Multer, stores it on local disk, and records a
- * FILE_UPLOADED activity whose metadata carries the static file URL.
- */
 router.post(
   "/upload",
   upload.single("file"),
@@ -60,11 +46,6 @@ router.post(
         return res.status(400).json({ error: "No file uploaded" });
       }
 
-      // multer puts non-file fields on req.body. clientTempId is the id the
-      // frontend used for its optimistic placeholder row (same pattern as
-      // the plain POST /activities route below); echoing it back as
-      // entityId lets the client swap the placeholder in place instead of
-      // inserting a second row when the real-time broadcast arrives.
       const { text, clientTempId } = req.body as { text?: string; clientTempId?: string };
 
       const fileType = classifyFile(req.file.mimetype);
@@ -96,17 +77,6 @@ router.post(
   }
 );
 
-/**
- * GET /activities?cursor=<ISO_DATE>&limit=20
- *
- * Cursor-based pagination ONLY — no skip()/offset. We ask MongoDB for
- * documents strictly older than the cursor timestamp, sorted by createdAt
- * descending, and let the compound { tenantId, createdAt } index satisfy
- * both the filter and the sort directly (no in-memory sort, no scanning
- * past already-seen documents). This keeps the query's cost roughly
- * constant regardless of how deep the user has scrolled, which is what
- * skip()-based paging cannot offer once the offset gets large.
- */
 router.get("/", async (req: Request, res: Response) => {
   try {
     const ctx = req.ctx!;
@@ -145,12 +115,6 @@ router.get("/", async (req: Request, res: Response) => {
   }
 });
 
-/**
- * DELETE /activities/:id
- * RBAC-guarded: only Admins for the requesting tenant may delete, and the
- * lookup is scoped to tenantId so an Admin from one workspace can never
- * delete another workspace's record even if they guess an id.
- */
 router.delete("/:id", async (req: Request, res: Response) => {
   try {
     const ctx = req.ctx!;
@@ -169,7 +133,6 @@ router.delete("/:id", async (req: Request, res: Response) => {
       return res.status(404).json({ error: "Activity not found" });
     }
 
-    // Record the deletion itself as an auditable event.
     const deleteLog = await Activity.create({
       tenantId: ctx.tenantId,
       actorId: ctx.actorId,

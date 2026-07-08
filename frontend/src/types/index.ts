@@ -3,7 +3,7 @@ export type Role = "Admin" | "Member";
 export interface Profile {
   actorId: string;
   actorName: string;
-  tenantId: string; // Team / Workspace name
+  tenantId: string; 
   role: Role;
 }
 
@@ -42,7 +42,6 @@ export interface FeedPage {
   hasMore: boolean;
 }
 
-// The three simulated login profiles the spec calls for.
 export const DEMO_PROFILES: Profile[] = [
   { actorId: "lokesh", actorName: "Lokesh", tenantId: "Alpha Workspace", role: "Admin" },
   { actorId: "rahul", actorName: "Rahul", tenantId: "Alpha Workspace", role: "Member" },

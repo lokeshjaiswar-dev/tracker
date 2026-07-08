@@ -23,12 +23,6 @@ export default function Dashboard({ profile, onLogout }: Props) {
 
   const handleConfirm = useCallback((tempId: string, confirmed: Activity) => {
     setActivities((prev) => {
-      // The server also broadcasts this same activity to us over the socket
-      // (we're a member of our own tenant room), so by the time this HTTP
-      // response arrives the real-time listener may have already inserted
-      // it. Guard against adding it twice: if the confirmed id is already
-      // present, just drop the leftover temp placeholder instead of adding
-      // a second copy.
       if (prev.some((a) => a._id === confirmed._id)) {
         return prev.filter((a) => a._id !== tempId);
       }

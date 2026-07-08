@@ -6,7 +6,6 @@ body {
   font-family: "Inter", system-ui, sans-serif;
 }
 
-/* Slim, unobtrusive scrollbar for the audit feed panel */
 .feed-scroll::-webkit-scrollbar {
   width: 6px;
 }
